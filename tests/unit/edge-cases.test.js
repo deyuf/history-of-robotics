@@ -230,3 +230,30 @@ describe('humanoid — extra coverage', () => {
     expect(firstCell.textContent.length).toBeGreaterThan(0);
   });
 });
+
+describe('deep links', () => {
+  it('holds the target in place while the page settles, until the reader moves', async () => {
+    const scrolls = [];
+    let resized, disconnected = false;
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function () { scrolls.push(this.id); };
+    window.ResizeObserver = class {
+      constructor(cb) { resized = cb; }
+      observe() {}
+      disconnect() { disconnected = true; }
+    };
+    try {
+      history.replaceState(null, '', '#people');
+      await mountPage('main');
+      expect(scrolls).toEqual(['people']);
+      resized();
+      expect(scrolls).toEqual(['people', 'people']);
+      window.dispatchEvent(new Event('wheel'));
+      expect(disconnected).toBe(true);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+      delete window.ResizeObserver;
+      history.replaceState(null, '', location.pathname);
+    }
+  });
+});

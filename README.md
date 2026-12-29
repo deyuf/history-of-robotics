@@ -4,7 +4,7 @@ A bilingual editorial chronicle of robotics — from Greek myth and Edo karakuri
 
 Two volumes:
 
-- **The main chronicle** (`index.html`) — 81 milestones across eight eras, 1500 BCE → 2026.
-- **The humanoid edition** (`humanoid.html`) — fifty years of two legs and two hands, with a current-models roster and a six-machine comparison.
+- **The main chronicle** (`index.html`) — eight eras, from antiquity to 2026.
+- **The humanoid edition** (`humanoid.html`) — fifty years of two legs and two hands, with a table of published specifications and a six-machine comparison.
 
-Every event is anchored to a primary source. Content is bilingual (English default, 中文 toggle) and released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Every entry links to its sources, and the data files keep the passage each claim relies on. Content is bilingual (English default, 中文 toggle) and released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

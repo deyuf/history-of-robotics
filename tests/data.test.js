@@ -5,12 +5,13 @@
 import { describe, it, expect } from 'vitest';
 import { DATA_TIMELINE, DATA_HUMANOID } from './setup.js';
 
+const CJK = /[一-鿿]/;
 const datasets = [
-  ['timeline', DATA_TIMELINE, 8, 81],
-  ['humanoid', DATA_HUMANOID, 6, 47]
+  ['timeline', DATA_TIMELINE, 8],
+  ['humanoid', DATA_HUMANOID, 6]
 ];
 
-for (const [name, data, expectedEras, expectedEvents] of datasets) {
+for (const [name, data, expectedEras] of datasets) {
   describe(`${name}.json — top-level`, () => {
     it('has meta with required fields', () => {
       expect(data.meta).toBeTruthy();
@@ -28,11 +29,6 @@ for (const [name, data, expectedEras, expectedEvents] of datasets) {
     it(`has exactly ${expectedEras} eras`, () => {
       expect(Array.isArray(data.eras)).toBe(true);
       expect(data.eras.length).toBe(expectedEras);
-    });
-
-    it(`has exactly ${expectedEvents} events across all eras`, () => {
-      const total = data.eras.reduce((a, e) => a + e.events.length, 0);
-      expect(total).toBe(expectedEvents);
     });
 
     it('has at least 6 people', () => {
@@ -74,6 +70,7 @@ for (const [name, data, expectedEras, expectedEvents] of datasets) {
           ev.sources.forEach((s, j) => {
             expect(s.label, `${trail} source[${j}].label`).toBeTruthy();
             expect(s.url, `${trail} source[${j}].url`).toMatch(/^https?:\/\//);
+            expect(s.quote, `${trail} source[${j}] needs a verbatim excerpt`).toBeTruthy();
           });
         });
       });
@@ -84,7 +81,9 @@ for (const [name, data, expectedEras, expectedEvents] of datasets) {
         era.events.forEach(ev => {
           if (!ev.image) return;
           expect(ev.image.file, `${ev.titleEn} image.file`).not.toMatch(/^https?:\/\//);
-          expect(ev.image.credit, `${ev.titleEn} image.credit`).toBeTruthy();
+          expect(ev.image.credit, `${ev.titleEn} image.credit`).toMatch(/ · (Public domain|CC0|CC BY)/);
+          expect(ev.image.caption && ev.image.captionEn, `${ev.titleEn} image caption`).toBeTruthy();
+          expect(ev.image.width > 0 && ev.image.height > 0, `${ev.titleEn} image size`).toBe(true);
         });
       });
     });
@@ -121,7 +120,6 @@ for (const [name, data, expectedEras, expectedEvents] of datasets) {
 
   describe(`${name}.json — bilingual purity`, () => {
     it('contains no Chinese characters inside any *En field', () => {
-      const CJK = /[一-鿿]/;
       const offenders = [];
       function walk(o, path) {
         if (o == null) return;
@@ -155,45 +153,62 @@ for (const [name, data, expectedEras, expectedEvents] of datasets) {
   });
 
   describe(`${name}.json — people`, () => {
-    it('every person has name, years, role and quote (bilingual where applicable)', () => {
+    it('every person has name, years, bilingual role and a source, and no quotation', () => {
       data.people.forEach(p => {
         expect(p.name).toBeTruthy();
-        expect(p.years).toMatch(/^\d/);
+        if (p.years) expect(p.years).toMatch(/^\d/); // omitted when no source gives it
         expect(p.role).toBeTruthy();
         expect(p.roleEn).toBeTruthy();
-        expect(p.quote).toBeTruthy();
-        expect(p.quoteEn).toBeTruthy();
+        expect(p.name).not.toMatch(CJK);
+        expect(p.source.url).toMatch(/^https?:\/\//);
+        expect(p.source.label).toBeTruthy();
+        expect(p.source.quote).toBeTruthy();
+        expect(p.quoteEn).toBeUndefined();
       });
     });
   });
 }
 
 describe('humanoid.json — roster + comparison', () => {
-  it('has 12 roster entries with all required spec columns', () => {
+  it('every roster entry has bilingual spec columns and evidence', () => {
     expect(DATA_HUMANOID.roster).toBeTruthy();
-    expect(DATA_HUMANOID.roster.length).toBe(12);
+    expect(DATA_HUMANOID.roster.length).toBeGreaterThanOrEqual(8);
     DATA_HUMANOID.roster.forEach(r => {
       expect(r.name).toBeTruthy();
       expect(r.company).toBeTruthy();
+      ['country', 'drive', 'status'].forEach(k => {
+        expect(r[k], `${r.name}.${k}`).toBeTruthy();
+        expect(r[k + 'En'], `${r.name}.${k}En`).toBeTruthy();
+      });
+      expect(r.source.quote, `${r.name} evidence`).toBeTruthy();
       expect(typeof r.year).toBe('number');
       expect(r.height).toBeTruthy();
       expect(r.weight).toBeTruthy();
       expect(r.dof).toBeTruthy();
-      expect(r.source).toMatch(/^https?:\/\//);
+      expect(r.source.url).toMatch(/^https?:\/\//);
+      expect(r.statusSource.quote, `${r.name} status evidence`).toBeTruthy();
     });
   });
 
-  it('comparison table has 9 metric rows × 6 model columns', () => {
+  it('comparison table rows match their headers in both languages', () => {
     const c = DATA_HUMANOID.compare;
-    expect(c.headers.length).toBe(7); // metric + 6 models
-    expect(c.rows.length).toBe(9);
+    expect(c.headersEn.length).toBe(c.headers.length);
+    expect(c.rows.length).toBeGreaterThanOrEqual(5);
     c.rows.forEach(row => {
-      expect(row.values.length).toBe(6);
+      expect(row.label && row.labelEn).toBeTruthy();
+      expect(row.values.length).toBe(c.headers.length - 1);
+      expect(row.valuesEn.length).toBe(c.headers.length - 1);
     });
   });
 });
 
 describe('timeline.json — charts', () => {
+  it('every chart figure can be traced to an excerpt', () => {
+    const { industrialInstalls, humanoidFunding } = DATA_TIMELINE.stats;
+    industrialInstalls.sources.forEach(s => expect(s.quote, s.label).toBeTruthy());
+    humanoidFunding.data.forEach(d => expect(d.source.quote, d.label).toBeTruthy());
+  });
+
   it('industrial installations chart has at least 10 data points', () => {
     const c = DATA_TIMELINE.stats.industrialInstalls;
     expect(c.data.length).toBeGreaterThanOrEqual(10);

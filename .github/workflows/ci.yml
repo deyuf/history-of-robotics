@@ -5,15 +5,18 @@ on:
                       # gated to refs/heads/main by their own `if:`.
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * 1'   # weekly source check, Mondays 04:17 UTC
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   # ── 1. Unit tests + coverage ───────────────────────────────────
   test:
     name: Unit tests + coverage
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +37,9 @@ jobs:
   # ── 2. Playwright E2E in real Chromium ─────────────────────────
   e2e:
     name: Playwright E2E
-    runs-on: ubuntu-latest
+    # Pinned: the locked Playwright has no Chromium build for ubuntu-26.04,
+    # which ubuntu-latest now points to.
+    runs-on: ubuntu-24.04
     needs: test
     steps:
       - uses: actions/checkout@v4
@@ -108,3 +113,25 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy . --project-name=history-of-robotics --branch=${{ github.ref_name }}
+
+  # ── 5. Source check (weekly, or by hand) ───────────────────────
+  # Fails when a cited page is gone (404/410). Kept off push builds so
+  # another site's outage can never block a deploy.
+  sources:
+    name: Check cited sources
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - run: node tools/check-sources.mjs --json source-check.json
+      - name: Upload result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: source-check
+          path: source-check.json
+          retention-days: 30
