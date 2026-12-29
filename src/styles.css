@@ -734,6 +734,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoratio
 }
 .event-img img {
   width: 100%;
+  height: auto;
   filter: saturate(.92) contrast(1.02);
 }
 /* Brand logos (SVG) read as flat marks, not photography — keep them
@@ -914,14 +915,12 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoratio
   line-height: 1.5;
   margin-bottom: 16px;
 }
-.person .quote {
-  font-family: var(--f-serif);
-  font-style: italic;
-  font-size: var(--fs-base);
-  line-height: 1.55;
-  color: var(--ink);
+.person .role:last-child { margin-bottom: 0; }
+.person-source {
+  font-family: var(--f-sans);
+  font-size: var(--fs-caption);
   border-top: 1px solid var(--rule-ghost);
-  padding-top: 14px;
+  padding-top: 12px;
 }
 
 /* ─── Roster (humanoid page) ─── */

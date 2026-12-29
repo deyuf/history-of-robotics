@@ -73,24 +73,25 @@
     // lead into halves used to leave the right column near-empty.
     $('#hero-lede').textContent = pick(d.meta, 'lead') || '';
 
+    const eventCount = d.eras.reduce((a, e) => a + e.events.length, 0);
     const standfirst = page === 'humanoid'
       ? (state.lang === 'en'
           ? [
-              "Of all the kinds of machine a chronicle could track, the humanoid is the most stubborn — and, since 2023, the most funded. WABOT-1 took its first awkward step in 1973; in fifty-three years it has become a venture-scale race between Atlas, Optimus, Figure, NEO, Apollo and Unitree.",
-              "This edition narrows the lens to the two-legged, two-armed machine: how the engineering crystallised across the Honda P-series, the DARPA Robotics Challenge and the LLM-and-actuator boom of the mid-2020s. Every milestone here is anchored to a primary source."
+              "WABOT-1 needed about 45 seconds for each step in 1973. Fifty-three years later, one market researcher estimates that more than 38,000 humanoids shipped in nine months.",
+              `This edition follows the path between the two: Honda's E and P series, the research platforms of the 2000s, the DARPA Robotics Challenge, and the companies that came after. ${eventCount} entries, each linked to a source.`
             ]
           : [
-              "在编年史能追踪的所有机器中，人形是最固执的一种——也是 2023 年之后融资最密集的一种。WABOT-1 在 1973 年迈出第一步；五十三年之后，它已经变成 Atlas、Optimus、Figure、NEO、Apollo 与宇树之间的资本竞赛。",
-              "本卷把镜头收窄到双足双臂的机器：工程是怎样在 Honda P 系列、DARPA Robotics Challenge 与 2020 年代中期 LLM × 驱动器浪潮里逐步成形的。每一个里程碑都附原始来源。"
+              "1973 年，WABOT-1 每迈一步约需 45 秒。五十三年后，有市场研究机构估计，九个月内就有超过 3.8 万台人形机器人出货。",
+              `本刊记录两者之间的历程：本田的 E 系列与 P 系列、2000 年代的研究平台、DARPA 机器人挑战赛，以及随后出现的公司。共 ${eventCount} 个条目，每条都附来源。`
             ])
       : (state.lang === 'en'
           ? [
-              "Across ninety generations of engineers and three thousand years of mechanical imagination, the robot has been reinvented as oracle, marvel, factory hand, companion and now — finally — as a body for a foundation model.",
-              "This chronicle compresses that arc into eight eras and eighty-one milestones. Every entry is sourced; every chart is dated. The companion volume narrows in on humanoids."
+              "The word “robot” comes from a play written in 1920. Unimate started work at a General Motors plant in 1961, Honda showed a walking humanoid with its power on board in 1996, and by 2026 humanoids were shipping in the tens of thousands.",
+              `This chronicle covers eight eras in ${eventCount} entries. Each links to a source, and the data file keeps the passage we relied on. The humanoid edition looks at walking robots in more detail.`
             ]
           : [
-              "九十代工程师、三千年机械想象之间，机器人被一次次重新发明：先是神谕，再是奇技，再是工厂里的手臂、家庭中的伴侣，如今——终于——成为基础模型的肉身。",
-              "这份编年史把这条弧线压成八个时代、八十一个里程碑。每一条都有来源，每一张图都有日期。姊妹卷则把镜头收窄到人形机器人。"
+              "“robot”一词出自 1920 年的一部剧本。1961 年，Unimate 在通用汽车的工厂上岗；1996 年，本田展示了自带电源、能行走的人形机器人；到 2026 年，人形机器人的年出货量已以万台计。",
+              `这份编年史分八个时代，共 ${eventCount} 个条目。每条都附来源，数据文件中保存了所依据的原文段落。人形机器人特刊则更详细地记录双足机器人。`
             ]);
 
     const crossLink = page === 'humanoid'
@@ -102,10 +103,9 @@
       `<p style="margin-top:18px"><a href="${crossLink.href}">${esc(crossLink.label)}</a></p>`;
 
     // Stats grid
-    const eventCount = d.eras.reduce((a, e) => a + e.events.length, 0);
     const sourceCount = d.eras.reduce((a, e) =>
       a + e.events.reduce((b, ev) => b + (ev.sources || []).length, 0), 0);
-    const span = u.spanValue || (page === 'humanoid' ? '~53 yr' : '~2,700 yr');
+    const span = u.spanValue || '';
 
     $('#hero-stats').innerHTML = `
       <div class="stat">
@@ -247,17 +247,22 @@
     `).join('');
   }
 
+  // Never enlarge a small original, and keep tall portraits to about a screen.
+  const FIGURE_MAX_W = 520, FIGURE_MAX_H = 600;
+  const figureWidth = ({ width, height }) =>
+    Math.round(Math.min(FIGURE_MAX_W, width, FIGURE_MAX_H * width / height));
+
   function renderEvent(ev, id) {
     const sources = (ev.sources || []).map(s =>
       `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a>`
     ).join('');
     const isLogo = ev.image && /\.svg$/i.test(ev.image.file);
     const img = ev.image ? `
-      <figure class="event-img${isLogo ? ' is-logo' : ''}">
+      <figure class="event-img${isLogo ? ' is-logo' : ''}"${isLogo ? '' : ` style="max-width:${figureWidth(ev.image)}px"`}>
         <a href="${commonsPage(ev.image.file)}" target="_blank" rel="noopener">
-          <img src="${imageURL(ev.image.file, 800)}" alt="${esc(ev.image.alt || pick(ev, 'title'))}" loading="lazy" />
+          <img src="${imageURL(ev.image.file, 800)}" alt="${esc(pick(ev.image, 'caption'))}"${ev.image.width && ev.image.height ? ` width="${ev.image.width}" height="${ev.image.height}"` : ''} loading="lazy" />
         </a>
-        <figcaption>${esc(ev.image.credit)} <span class="source">Wikimedia</span></figcaption>
+        <figcaption>${esc(pick(ev.image, 'caption'))} <span class="source">${esc(ev.image.credit)} · Wikimedia Commons</span></figcaption>
       </figure>` : '';
     return `
       <li class="event"${id ? ` id="${esc(id)}"` : ''}>
@@ -272,16 +277,21 @@
     `;
   }
 
+  // `name` / `company` hold the English form; `nameZh` / `companyZh` are
+  // optional Chinese forms, shown only in the Chinese UI.
+  const localName = (obj, key = 'name') =>
+    (state.lang === 'zh' && obj[key + 'Zh']) || obj[key];
+
   // ── Render: people grid (text only — portraits intentionally omitted) ─
   function renderPeople() {
     const d = state.data;
     if (!d.people) return;
     $('#people-grid').innerHTML = d.people.map(p => `
       <article class="person">
-        <h3 class="name">${esc(p.name)}</h3>
-        <div class="years">${esc(p.years)}</div>
+        <h3 class="name">${esc(localName(p))}</h3>
+        ${p.years ? `<div class="years">${esc(p.years)}</div>` : ''}
         <div class="role">${esc(pick(p, 'role'))}</div>
-        <div class="quote">${esc(pick(p, 'quote'))}</div>
+        <div class="person-source"><a href="${esc(p.source.url)}" target="_blank" rel="noopener">${esc(p.source.label)}</a></div>
       </article>
     `).join('');
   }
@@ -296,15 +306,15 @@
     const head = `<thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>`;
     const body = '<tbody>' + r.map(item => `
       <tr>
-        <td class="name"><a href="${esc(item.source)}" target="_blank" rel="noopener">${esc(item.name)}</a><span class="company">${esc(item.company)}</span></td>
+        <td class="name"><a href="${esc(item.source.url)}" target="_blank" rel="noopener">${esc(item.name)}</a><span class="company">${esc(localName(item, 'company'))}</span></td>
         <td class="num">${esc(item.year)}</td>
-        <td>${esc(item.country)}</td>
-        <td class="num">${esc(item.height)}</td>
-        <td class="num">${esc(item.weight)}</td>
-        <td class="num">${esc(item.dof)}</td>
-        <td class="num">${esc(item.payload)}</td>
-        <td>${esc(item.drive)}</td>
-        <td>${esc(item.status)}</td>
+        <td>${esc(pick(item, 'country'))}</td>
+        <td class="num">${esc(pick(item, 'height'))}</td>
+        <td class="num">${esc(pick(item, 'weight'))}</td>
+        <td class="num">${esc(pick(item, 'dof'))}</td>
+        <td class="num">${esc(pick(item, 'payload'))}</td>
+        <td>${esc(pick(item, 'drive'))}</td>
+        <td><a href="${esc(item.statusSource.url)}" target="_blank" rel="noopener">${esc(pick(item, 'status'))}</a></td>
       </tr>`).join('') + '</tbody>';
     $('#roster-table').innerHTML = head + body;
   }
@@ -312,11 +322,11 @@
   function renderCompare() {
     if (!state.data.compare) return;
     const c = state.data.compare;
-    const head = `<thead><tr>${c.headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>`;
+    const head = `<thead><tr>${pick(c, 'headers').map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>`;
     const body = '<tbody>' + c.rows.map(row => `
       <tr>
-        <td>${esc(row.label)}</td>
-        ${row.values.map(v => `<td>${esc(v)}</td>`).join('')}
+        <td>${esc(pick(row, 'label'))}</td>
+        ${pick(row, 'values').map(v => `<td>${esc(v)}</td>`).join('')}
       </tr>`).join('') + '</tbody>';
     $('#compare-table').innerHTML = head + body;
   }
@@ -361,17 +371,18 @@
     }
     const path = c.data.map((d, i) =>
       (i === 0 ? 'M' : 'L') + x(d.year).toFixed(1) + ',' + y(d.value).toFixed(1)).join(' ');
-    const labelYears = [1995, 2009, 2017, 2021, 2023];
+    const labelYears = [xMin, 2009, 2017, 2021, xMax];
     const points = c.data.map(d => {
       const isL = labelYears.includes(d.year);
+      const anchor = d.year === xMin ? 'start' : 'middle';
       return `<circle cx="${x(d.year)}" cy="${y(d.value)}" r="${isL ? 4 : 2.4}" fill="${ink}"/>` +
-        (isL ? `<text x="${x(d.year)}" y="${y(d.value) - 10}" text-anchor="middle" font-size="11" font-weight="600" font-family="JetBrains Mono, monospace" fill="${ink}">${d.value}</text>` : '');
+        (isL ? `<text x="${x(d.year)}" y="${y(d.value) - 10}" text-anchor="${anchor}" font-size="11" font-weight="600" font-family="JetBrains Mono, monospace" fill="${ink}">${d.value}</text>` : '');
     }).join('');
     const ann2009X = x(2009);
     const crisisLabel = pick(c, 'annotationCrisis');
     const annotation = `
-      <line x1="${ann2009X}" x2="${ann2009X}" y1="${y(60) - 14}" y2="${y(60) + 80}" stroke="${inkMute}" stroke-dasharray="2 3"/>
-      <text x="${ann2009X + 6}" y="${y(60) + 95}" font-size="10" font-family="JetBrains Mono, monospace" fill="${inkMute}">${esc(crisisLabel)}</text>`;
+      <line x1="${ann2009X}" x2="${ann2009X}" y1="${y(60) - 84}" y2="${y(60) - 26}" stroke="${inkMute}" stroke-dasharray="2 3"/>
+      <text x="${ann2009X + 6}" y="${y(60) - 76}" font-size="10" font-family="JetBrains Mono, monospace" fill="${inkMute}">${esc(crisisLabel)}</text>`;
 
     const svg = `
       <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img">
@@ -389,7 +400,7 @@
         <div class="chart-sub">${esc(pick(c, 'subtitle'))}</div>
       </div>
       <figure>${svg}</figure>
-      <div class="chart-source">${esc(state.lang === 'en' ? 'DATA' : '数据')} &middot; <a href="${esc(c.sourceUrl)}" target="_blank" rel="noopener">${esc(c.source)}</a></div>`;
+      <div class="chart-source">${esc(state.lang === 'en' ? 'DATA' : '数据')} &middot; ${c.sources.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>`).join(' &middot; ')}</div>`;
   }
 
   function renderFundingChart() {
@@ -407,12 +418,12 @@
       const yy = m.t + i * 30;
       const bw = x(d.value) - m.l;
       return `
-        <text x="${m.l - 12}" y="${yy + 14}" text-anchor="end" font-size="12" font-family="Inter, sans-serif" fill="${ink}">${esc(d.label)}</text>
+        <a href="${esc(d.source.url)}" target="_blank" rel="noopener"><text x="${m.l - 12}" y="${yy + 14}" text-anchor="end" font-size="12" font-family="Inter, sans-serif" fill="${ink}" text-decoration="underline">${esc(d.label)}</text></a>
         <text x="${m.l - 12}" y="${yy + 26}" text-anchor="end" font-size="10" font-family="JetBrains Mono, monospace" fill="${inkMute}">${d.year}</text>
         <rect x="${m.l}" y="${yy + 6}" width="${bw}" height="16" fill="${ink}" fill-opacity="${d.value >= 500 ? 1 : 0.55}"/>
         <text x="${m.l + bw + 6}" y="${yy + 18}" font-size="11" font-weight="600" font-family="JetBrains Mono, monospace" fill="${ink}">$${d.value}M</text>`;
     }).join('');
-    const ticks = [0, 250, 500, 1000, 1500].filter(t => t <= max);
+    const ticks = [0, 500, 1000, 1500].filter(t => t <= max);
     const tickStr = ticks.map(t => `
       <line x1="${x(t)}" x2="${x(t)}" y1="${m.t}" y2="${H - m.b + 4}" stroke="${rule}" stroke-dasharray="1 4"/>
       <text x="${x(t)}" y="${H - m.b + 18}" text-anchor="middle" font-size="10" font-family="JetBrains Mono, monospace" fill="${inkMute}">$${t}M</text>`).join('');
@@ -423,7 +434,7 @@
         <div class="chart-sub">${esc(pick(c, 'subtitle'))}</div>
       </div>
       <figure><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img">${tickStr}${bars}</svg></figure>
-      <div class="chart-source">${esc(state.lang === 'en' ? 'DATA' : '数据')} &middot; <a href="${esc(c.sourceUrl)}" target="_blank" rel="noopener">${esc(c.source)}</a></div>`;
+      <div class="chart-source">${esc(state.lang === 'en' ? 'DATA' : '数据')} &middot; ${esc(state.lang === 'en' ? 'company announcements and press reports; select a name to open its source' : '公司公告与媒体报道；点击名称查看来源')}</div>`;
   }
 
   // ── Render: method + footer ──────────────────────────────────
@@ -437,36 +448,29 @@
         .filter(Boolean).map(p => `<p>${p}</p>`).join('');
     }
     if ($('#method-sources')) {
-      $('#method-sources').innerHTML = primaryReferences().map(r =>
-        `<li><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.label)}</a>${r.note ? ' — ' + esc(r.note) : ''}</li>`
+      $('#method-sources').innerHTML = mostCited().map(r =>
+        `<li><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.label)}</a><span class="cite-count tnum"> × ${r.count}</span></li>`
       ).join('');
     }
   }
 
-  function primaryReferences() {
-    return [
-      { label: 'IFR · World Robotics', url: 'https://ifr.org', note: 'industrial installations' },
-      { label: 'IEEE Spectrum — Robotics', url: 'https://spectrum.ieee.org/topic/robotics/' },
-      { label: 'IEEE Robotics & Automation Society', url: 'https://www.ieee-ras.org' },
-      { label: 'Computer History Museum', url: 'https://www.computerhistory.org' },
-      { label: 'Science Museum, London', url: 'https://www.sciencemuseum.org.uk' },
-      { label: 'Smithsonian (NMAH)', url: 'https://americanhistory.si.edu' },
-      { label: 'SRI International', url: 'https://www.sri.com' },
-      { label: 'CMU Robotics Institute', url: 'https://www.ri.cmu.edu' },
-      { label: 'Stanford AI Lab', url: 'https://ai.stanford.edu' },
-      { label: 'DARPA', url: 'https://www.darpa.mil' },
-      { label: 'Boston Dynamics', url: 'https://www.bostondynamics.com' },
-      { label: 'Honda Worldwide', url: 'https://global.honda' },
-      { label: 'NASA', url: 'https://www.nasa.gov' },
-      { label: 'Wikimedia Commons', url: 'https://commons.wikimedia.org' }
-    ];
+  // The sites this edition actually cites, most-cited first.
+  function mostCited(limit = 12) {
+    const sites = new Map();
+    state.data.eras.forEach(era => era.events.forEach(ev => (ev.sources || []).forEach(s => {
+      const { origin } = new URL(s.url);
+      const site = sites.get(origin) || { url: origin, label: s.label.split(' · ')[0], count: 0 };
+      site.count += 1;
+      sites.set(origin, site);
+    })));
+    return [...sites.values()].sort((a, b) => b.count - a.count).slice(0, limit);
   }
 
   function renderRosterUI() {
     if (!$('#roster-title')) return;
     const u = ui();
     $('#roster-title').textContent = u.roster_section || 'Living Humanoids — A Field Guide';
-    $('#roster-marker').textContent = u.roster_eyebrow + ' · ' + (state.lang === 'en' ? 'CURRENT MODELS' : '当代型号');
+    $('#roster-marker').textContent = u.roster_eyebrow + ' · ' + (state.lang === 'en' ? 'SPECIFICATIONS' : '公开规格');
     $('#roster-lead').textContent = u.roster_lead || '';
     $('#compare-title').textContent = u.compare_section || 'Six Commercial Humanoids at a Glance';
     $('#compare-marker').textContent = u.compare_eyebrow + ' · ' + (state.lang === 'en' ? 'SIX MODELS' : '六款机型');
@@ -540,7 +544,7 @@
     function buildIndex() {
       const items = [];
       const bilingual = obj => Object.entries(obj).filter(([key, value]) =>
-        typeof value === 'string' && /^(title|desc|role|range|name|company|year)(En)?$/.test(key)
+        typeof value === 'string' && /^(title|desc|role|range|name|company|year)(En|Zh)?$/.test(key)
       ).map(([, value]) => value).join(' ').toLowerCase();
       const datasets = {
         main: window.__HOR_DATA__?.timeline,
@@ -578,7 +582,7 @@
           items.push({
             kind: 'person',
             key: state.lang === 'en' ? 'PERSON' : '人物',
-            title: p.name,
+            title: localName(p),
             sub: editionLabel + ' · ' + pick(p, 'role'),
             href: hrefFor('people'),
             search: bilingual(p)
@@ -589,10 +593,10 @@
             kind: 'roster',
             key: r.year,
             title: r.name,
-            sub: r.company,
-            href: r.source,
+            sub: localName(r, 'company'),
+            href: r.source.url,
             external: true,
-            search: (r.name + ' ' + r.company).toLowerCase()
+            search: bilingual(r)
           });
         });
       });
@@ -733,6 +737,32 @@
     });
   }
 
+  // ── Deep links ───────────────────────────────────────────────
+  // Event anchors only exist after rendering, and web fonts keep changing the
+  // height of everything above the target for a moment afterwards. Jump there,
+  // then hold the target in place until the page settles or the reader moves.
+  const DEEP_LINK_HOLD_MS = 4000;
+  function restoreDeepLink() {
+    if (!location.hash) return;
+    const target = document.getElementById(location.hash.slice(1));
+    if (!target) return;
+    // The browser's own scroll restoration would fight ours on reload.
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    const align = () => target.scrollIntoView({ behavior: 'instant', block: 'start' });
+    align();
+    if (!('ResizeObserver' in window)) return;
+    const observer = new ResizeObserver(align);
+    const userEvents = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    const release = () => {
+      observer.disconnect();
+      clearTimeout(timer);
+      userEvents.forEach(type => window.removeEventListener(type, release));
+    };
+    const timer = setTimeout(release, DEEP_LINK_HOLD_MS);
+    userEvents.forEach(type => window.addEventListener(type, release, { passive: true }));
+    observer.observe(document.body);
+  }
+
   // ── Render all ───────────────────────────────────────────────
   function renderAll() {
     if (!state.data) return;
@@ -784,11 +814,7 @@
       setupLangToggle();
       setupCommandPalette();
       setupHashLinks();
-      // Event anchors are rendered dynamically; restore deep links after boot.
-      if (location.hash) {
-        const target = document.getElementById(location.hash.slice(1));
-        if (target) target.scrollIntoView({ block: 'start' });
-      }
+      restoreDeepLink();
 
       // Expose minimal hooks for tests (no-op in production usage)
       window.__HOR__ = {

@@ -4,6 +4,10 @@
  * font loading, real scroll, etc.).
  */
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+const load = name => JSON.parse(readFileSync(new URL(`../../data/${name}.json`, import.meta.url), 'utf8'));
+const countEvents = name => load(name).eras.reduce((n, era) => n + era.events.length, 0);
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -21,9 +25,9 @@ test.describe('main chronicle', () => {
     await expect(page.locator('.nameplate-sub')).toContainText('Chronicle of Robotics');
   });
 
-  test('renders 8 eras with 81 events total', async ({ page }) => {
+  test('renders 8 eras with every event', async ({ page }) => {
     await expect(page.locator('.era')).toHaveCount(8);
-    await expect(page.locator('.event')).toHaveCount(81);
+    await expect(page.locator('.event')).toHaveCount(countEvents('timeline'));
   });
 
   test('renders 8 tabs with § + roman numerals', async ({ page }) => {
@@ -36,7 +40,7 @@ test.describe('main chronicle', () => {
   test('renders the cover hero stats grid', async ({ page }) => {
     const stats = page.locator('#hero-stats .stat');
     await expect(stats).toHaveCount(3);
-    await expect(stats.nth(0).locator('.val')).toHaveText('81');
+    await expect(stats.nth(0).locator('.val')).toHaveText(String(countEvents('timeline')));
   });
 
   test('clicking a tab scrolls to the matching era', async ({ page }) => {
@@ -118,17 +122,17 @@ test.describe('humanoid edition', () => {
     await page.waitForFunction(() => window.__HOR__ !== undefined, { timeout: 5000 });
   });
 
-  test('renders 6 eras with 47 events', async ({ page }) => {
+  test('renders 6 eras with every event', async ({ page }) => {
     await expect(page.locator('.era')).toHaveCount(6);
-    await expect(page.locator('.event')).toHaveCount(47);
+    await expect(page.locator('.event')).toHaveCount(countEvents('humanoid'));
   });
 
-  test('renders the 12-row roster table', async ({ page }) => {
-    await expect(page.locator('#roster-table tbody tr')).toHaveCount(12);
+  test('renders the roster table', async ({ page }) => {
+    await expect(page.locator('#roster-table tbody tr')).toHaveCount(load('humanoid').roster.length);
   });
 
-  test('renders the 9-row comparison table', async ({ page }) => {
-    await expect(page.locator('#compare-table tbody tr')).toHaveCount(9);
+  test('renders the comparison table', async ({ page }) => {
+    await expect(page.locator('#compare-table tbody tr')).toHaveCount(load('humanoid').compare.rows.length);
   });
 
   test('cross-page link goes back to the main chronicle', async ({ page }) => {

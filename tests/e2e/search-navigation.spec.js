@@ -11,6 +11,10 @@ test('shared search URLs open results and navigate to a specific event', async (
   const hash = await page.evaluate(() => location.hash);
   await page.reload();
   await expect(page.locator(hash)).toBeInViewport();
+  // The heading must settle just below the sticky bar, not merely on screen.
+  const top = () => page.locator(hash).evaluate(el => Math.round(el.getBoundingClientRect().top));
+  await expect.poll(top).toBeLessThan(120);
+  expect(await top()).toBeGreaterThanOrEqual(0);
 });
 
 test('search finds the other edition and navigates to its exact event', async ({ page }) => {
